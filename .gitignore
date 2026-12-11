@@ -33,13 +33,11 @@ ENV/
 # Local-only documentation
 docs/
 
-# Local processed splits and NPZ arrays
-# Remove the *.npz rule only if the arrays are committed intentionally (e.g. Git LFS).
-data/processed/test/
+# Data not committed; the processed train/validation/test NPZ arrays are committed
+# so the model can be retrained and reproduced.
 data/raw/
 data/interim/
 data/external/
-*.npz
 
 # Local secrets & credentials
 .env
