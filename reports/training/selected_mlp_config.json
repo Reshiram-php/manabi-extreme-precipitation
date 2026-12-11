@@ -1,0 +1,105 @@
+{
+  "selected_model_family": "MLP",
+  "selected_config_id": "MLP-02",
+  "architecture": {
+    "hidden_layers": [
+      32,
+      16
+    ],
+    "hidden_activation": "ReLU",
+    "dropout": 0.0,
+    "weight_decay": 0.0,
+    "output": "one logit",
+    "optimizer": "Adam",
+    "learning_rate": 0.0003,
+    "loss": "BCEWithLogitsLoss",
+    "positive_class_weight": 18.99556734494433,
+    "batch_size": 4096,
+    "max_epochs": 20,
+    "early_stopping_patience": 3,
+    "early_stopping_tolerance": 1e-05,
+    "early_stopping_data": "last 10% of TRAIN rows",
+    "best_state_selection": "AP on the TRAIN tail",
+    "cpu_threads": 6,
+    "parameter_count": 801
+  },
+  "input_contract": {
+    "n_input_features": 7,
+    "feature_order": [
+      "precip_lag_7d",
+      "precip_lag_6d",
+      "precip_lag_5d",
+      "precip_lag_4d",
+      "precip_lag_3d",
+      "precip_lag_2d",
+      "precip_lag_1d"
+    ],
+    "training_arrays": "already log1p + global z-score scaled with train-only statistics; do NOT scale again",
+    "inference_input": "7 raw daily precipitation values in mm/day (>= 0), oldest to newest: lag_7d ... lag_1d",
+    "inference_transform": "(log1p(x) - mean) / std using data/metadata/scaler.json"
+  },
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "seed_results": [
+    {
+      "seed": 42,
+      "val_ap": 0.11379988755117393,
+      "val_roc_auc": 0.8133925404746882,
+      "val_log_loss": 0.45986881852149963,
+      "val_brier": 0.15955480933189392,
+      "train_tail_ap": 0.18919168073789225,
+      "best_epoch": 17,
+      "fit_seconds": 17.0,
+      "parameter_count": 801
+    },
+    {
+      "seed": 43,
+      "val_ap": 0.1143486789560273,
+      "val_roc_auc": 0.8139907630704828,
+      "val_log_loss": 0.473463237285614,
+      "val_brier": 0.16369746625423431,
+      "train_tail_ap": 0.19038092513869234,
+      "best_epoch": 3,
+      "fit_seconds": 4.8,
+      "parameter_count": 801
+    },
+    {
+      "seed": 44,
+      "val_ap": 0.11514323157270945,
+      "val_roc_auc": 0.8141341795036865,
+      "val_log_loss": 0.4634665548801422,
+      "val_brier": 0.1608981192111969,
+      "train_tail_ap": 0.18983616577965662,
+      "best_epoch": 11,
+      "fit_seconds": 10.9,
+      "parameter_count": 801
+    }
+  ],
+  "aggregate": {
+    "mean_val_ap": 0.11443059935997023,
+    "sample_std_val_ap": 0.0006754083982935327,
+    "min_val_ap": 0.11379988755117393,
+    "max_val_ap": 0.11514323157270945,
+    "mean_val_roc_auc": 0.8138391610162858,
+    "mean_val_log_loss": 0.46559953689575195,
+    "mean_val_brier": 0.1613834649324417,
+    "mean_train_tail_ap": 0.18980292388541375,
+    "total_fit_seconds": 32.7,
+    "mean_fit_seconds": 10.9,
+    "parameter_count": 801
+  },
+  "primary_selection_metric": "mean VALIDATION Average Precision across seeds 42, 43, 44",
+  "selection_rationale": "The matched-seed experiment compared MLP-02 with X-10 at matched seeds 42/43/44. X-10's mean AP was higher by only 0.000163500328, smaller than the observed seed variability, and the per-seed direction was not consistent; the descriptive rule therefore selected the simpler, smaller and faster MLP-02.",
+  "validation_selection_contamination_caveat": "VALIDATION is a single reused set. Initial MLP tuning, the MLP expansion, and the matched-seed comparison all used it, so the score is subject to selection optimism and is not an unbiased final-generalisation estimate.",
+  "model_status": "selected architecture; not yet a serialized final model",
+  "training_pipeline_status": "not implemented",
+  "test_set": "sealed; never accessed",
+  "evidence": {
+    "matched_seed_report": "reports/training/mlp02_vs_x10_matched_seeds/mlp02_vs_x10_report.md",
+    "matched_seed_per_seed": "reports/training/mlp02_vs_x10_matched_seeds/mlp02_per_seed_results.csv",
+    "matched_seed_comparison": "reports/training/mlp02_vs_x10_matched_seeds/mlp02_vs_x10_comparison.csv"
+  }
+}

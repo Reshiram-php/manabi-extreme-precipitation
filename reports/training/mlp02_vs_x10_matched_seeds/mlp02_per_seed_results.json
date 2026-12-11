@@ -1,0 +1,97 @@
+{
+  "experiment": "Matched-Seed MLP-02 Experiment",
+  "config": {
+    "config_id": "MLP-02",
+    "hidden": [
+      32,
+      16
+    ],
+    "n_input_features": 7,
+    "feature_order": [
+      "precip_lag_7d",
+      "precip_lag_6d",
+      "precip_lag_5d",
+      "precip_lag_4d",
+      "precip_lag_3d",
+      "precip_lag_2d",
+      "precip_lag_1d"
+    ],
+    "hidden_activation": "ReLU",
+    "dropout": 0.0,
+    "output": "one logit",
+    "optimizer": "Adam",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0,
+    "loss": "BCEWithLogitsLoss",
+    "positive_class_weight": 18.99556734494433,
+    "batch_size": 4096,
+    "max_epochs": 20,
+    "early_stopping_patience": 3,
+    "early_stopping_tolerance": 1e-05,
+    "early_stopping_data": "last 10% of TRAIN rows",
+    "best_state_selection": "AP on the TRAIN tail",
+    "cpu_threads": 6,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "protocol_source": "notebooks/notebook.ipynb cells 40 and 42 (MLP expansion protocol)"
+  },
+  "runs": [
+    {
+      "config_id": "MLP-02",
+      "seed": 42,
+      "val_ap": 0.11379988755117393,
+      "val_roc_auc": 0.8133925404746882,
+      "val_log_loss": 0.45986881852149963,
+      "val_brier": 0.15955480933189392,
+      "train_tail_ap": 0.18919168073789225,
+      "best_epoch": 17,
+      "fit_seconds": 17.0,
+      "fit_seconds_raw": 16.953935861587524,
+      "parameter_count": 801
+    },
+    {
+      "config_id": "MLP-02",
+      "seed": 43,
+      "val_ap": 0.1143486789560273,
+      "val_roc_auc": 0.8139907630704828,
+      "val_log_loss": 0.473463237285614,
+      "val_brier": 0.16369746625423431,
+      "train_tail_ap": 0.19038092513869234,
+      "best_epoch": 3,
+      "fit_seconds": 4.8,
+      "fit_seconds_raw": 4.753889322280884,
+      "parameter_count": 801
+    },
+    {
+      "config_id": "MLP-02",
+      "seed": 44,
+      "val_ap": 0.11514323157270945,
+      "val_roc_auc": 0.8141341795036865,
+      "val_log_loss": 0.4634665548801422,
+      "val_brier": 0.1608981192111969,
+      "train_tail_ap": 0.18983616577965662,
+      "best_epoch": 11,
+      "fit_seconds": 10.9,
+      "fit_seconds_raw": 10.863892555236816,
+      "parameter_count": 801
+    }
+  ],
+  "environment": {
+    "python": "3.11.15",
+    "torch": "2.15.0+cpu",
+    "torch_cuda_build": null,
+    "cuda_available": false,
+    "cpu_threads": 6
+  },
+  "source": {
+    "notebook": "notebooks/notebook.ipynb",
+    "notebook_sha256": "f16b026e14f0f5da622467e261e6a1b072eeb80a47134bfe11774a4c519d08a2",
+    "cell40_sha256": "b19b23b0b4c2101d1233beffc78c24e532f666485ca69f3aa394f72478c87c52",
+    "cell42_sha256": "f0f6a941efc93d795c91fb94f3d15385a5f1b547b0104a084458299f9e50fa3e",
+    "protocol_source": "notebooks/notebook.ipynb cells 40 and 42 (MLP expansion protocol)"
+  },
+  "partial_directory": null
+}

@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "task": "10D",
+  "fit_split": "train",
+  "samples": 1145786,
+  "positive": 57302,
+  "negative": 1088484,
+  "prevalence": 0.05001108409423749,
+  "inverse_frequency": {
+    "negative": 1.0526438606355262,
+    "positive": 19.99556734494433
+  },
+  "balanced_class_weights": {
+    "negative": 0.5263219303177631,
+    "positive": 9.997783672472165
+  },
+  "pos_weight": 18.99556734494433,
+  "formula_balanced": "weight_c = n_total / (2 * count_c)",
+  "formula_pos_weight": "negative / positive",
+  "applied_to_training_automatically": false,
+  "validation_test_used": false,
+  "resampling": false,
+  "oversampling": false,
+  "undersampling": false,
+  "smote": false,
+  "note": "Class weights are provided as metadata only; no training or resampling is performed in Task 10D."
+}

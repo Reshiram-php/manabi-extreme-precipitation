@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "model_name": "MLP-02",
+  "score_field": "model_score",
+  "threshold": 0.6975905895233154,
+  "comparison": ">=",
+  "prediction_labels": {
+    "positive": "yes",
+    "negative": "no"
+  },
+  "selection_split": "validation",
+  "selection_metric": "F1",
+  "validation_f1": 0.2012482308995151,
+  "validation_precision": 0.12537218512415807,
+  "validation_recall": 0.5097555242125059,
+  "source_report": "reports/final_validation_threshold.json",
+  "source_report_sha256": "0e1182f25af23ff0fcde46d87c61334e78e16b4161cdd9ec4fcea44dc4e4054a",
+  "test_report": "reports/final_test_metrics.json",
+  "test_report_sha256": "ff255f593ee55cc88c0b1c1aa17eb1e4f7a7e454a6882166cd732d11f7cf6f7f",
+  "note": "Frozen operating threshold for model_score. Scores are class-weighted model scores, not calibrated natural-prevalence probabilities."
+}

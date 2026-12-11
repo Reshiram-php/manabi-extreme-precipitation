@@ -1,0 +1,42 @@
+{
+  "created_utc": "2026-12-10T03:24:21.834874+00:00",
+  "purpose": "Frozen operating threshold selected on VALIDATION before the single TEST evaluation.",
+  "selection_split": "validation",
+  "selection_metric": "F1",
+  "selection_method": "Maximum F1 over sklearn.metrics.precision_recall_curve thresholds; first maximum in ascending threshold order.",
+  "selected_threshold": 0.6975905895233154,
+  "selected_f1": 0.2012482308995151,
+  "validation": {
+    "overall": {
+      "samples": 228278,
+      "positives": 8508,
+      "negatives": 219770,
+      "prevalence": 0.037270345806429,
+      "average_precision": 0.11514323157270945,
+      "roc_auc": 0.8141341757599769,
+      "log_loss": 0.4634665548801422,
+      "brier": 0.1608981192111969
+    },
+    "at_threshold": {
+      "threshold": 0.6975905895233154,
+      "precision": 0.12537218512415807,
+      "recall": 0.5097555242125059,
+      "f1": 0.2012482308995151,
+      "predicted_positive_rate": 0.15153891307966602,
+      "confusion_matrix": {
+        "true_negative": 189514,
+        "false_positive": 30256,
+        "false_negative": 4171,
+        "true_positive": 4337
+      }
+    }
+  },
+  "hashes": {
+    "validation_sha256": "b9a33eb7389b1a1d6942427aed1fe1dd8d01419ca605e482d75c18d080027985",
+    "model_sha256": "30e8e523803ef8d271b4d7cd5f1fd11c54886d2193e41d550e6828744f328871",
+    "metadata_sha256": "0d8dd0aece1567ed458150fde1be8f893357e1f9c7be2fef45fec7eb142818b3",
+    "scaler_sha256": "29585c9bd5468e1458d9c6a94fc122ccbca05686a1d57048b676e360481c62e3"
+  },
+  "validation_ap_expected": 0.11514323157270945,
+  "validation_ap_absolute_delta": 0.0
+}

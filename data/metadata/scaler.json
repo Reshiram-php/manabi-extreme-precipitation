@@ -1,0 +1,15 @@
+{
+  "pre_transform": "log1p",
+  "mean": 0.7042658531080649,
+  "mean_hex": "0x1.689588ad93cdbp-1",
+  "std": 1.0614416860653022,
+  "std_hex": "0x1.0fbaa47042f66p+0",
+  "ddof": 0,
+  "fit_observations": 8020502,
+  "schema_version": "1.0",
+  "scaler_name": "mlp_global_log1p_standard",
+  "fit_split": "train",
+  "fit_samples": 1145786,
+  "n_features": 7,
+  "epsilon": 0.0
+}

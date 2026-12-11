@@ -1,0 +1,92 @@
+{
+  "created_utc": "2026-12-10T03:24:21.893107+00:00",
+  "purpose": "Single held-out TEST evaluation of the frozen MLP-02 artifact.",
+  "model": {
+    "selected_config_id": "MLP-02",
+    "selected_seed": 44,
+    "artifact_sha256": "30e8e523803ef8d271b4d7cd5f1fd11c54886d2193e41d550e6828744f328871",
+    "metadata_sha256": "0d8dd0aece1567ed458150fde1be8f893357e1f9c7be2fef45fec7eb142818b3",
+    "scaler_sha256": "29585c9bd5468e1458d9c6a94fc122ccbca05686a1d57048b676e360481c62e3",
+    "probability_note": "Sigmoid outputs from a class-weighted loss are model scores, not calibrated natural-prevalence risk probabilities."
+  },
+  "threshold_source": {
+    "report": "reports/final_validation_threshold.json",
+    "selection_split": "validation",
+    "selected_threshold": 0.6975905895233154,
+    "selected_f1": 0.2012482308995151
+  },
+  "test": {
+    "path": "data/processed/test/test.npz",
+    "sha256_before": "59128a543f257cd84705d0e51fe668d494d1eefc040c2818d05ed87fb7e26b8c",
+    "sha256_after": "59128a543f257cd84705d0e51fe668d494d1eefc040c2818d05ed87fb7e26b8c",
+    "unchanged_during_evaluation": true,
+    "shape": [
+      213834,
+      7
+    ],
+    "sample_index_min": 1374064,
+    "sample_index_max": 1587897,
+    "overall": {
+      "samples": 213834,
+      "positives": 10487,
+      "negatives": 203347,
+      "prevalence": 0.049042715377348785,
+      "average_precision": 0.16570360956998667,
+      "roc_auc": 0.8224056661413658,
+      "log_loss": 0.5733464360237122,
+      "brier": 0.20527251064777374
+    },
+    "at_frozen_threshold": {
+      "threshold": 0.6975905895233154,
+      "precision": 0.14842174531405888,
+      "recall": 0.6667302374368266,
+      "f1": 0.24279463851656366,
+      "predicted_positive_rate": 0.2203064059036449,
+      "confusion_matrix": {
+        "true_negative": 163230,
+        "false_positive": 40117,
+        "false_negative": 3495,
+        "true_positive": 6992
+      }
+    }
+  },
+  "validation_reference": {
+    "overall": {
+      "samples": 228278,
+      "positives": 8508,
+      "negatives": 219770,
+      "prevalence": 0.037270345806429,
+      "average_precision": 0.11514323157270945,
+      "roc_auc": 0.8141341757599769,
+      "log_loss": 0.4634665548801422,
+      "brier": 0.1608981192111969
+    },
+    "at_frozen_threshold": {
+      "threshold": 0.6975905895233154,
+      "precision": 0.12537218512415807,
+      "recall": 0.5097555242125059,
+      "f1": 0.2012482308995151,
+      "predicted_positive_rate": 0.15153891307966602,
+      "confusion_matrix": {
+        "true_negative": 189514,
+        "false_positive": 30256,
+        "false_negative": 4171,
+        "true_positive": 4337
+      }
+    },
+    "average_precision_absolute_delta_test_minus_validation": 0.05056037799727722
+  },
+  "checks": {
+    "validation_ap_reproduced": true,
+    "validation_ap_absolute_delta": 0.0,
+    "test_sha256_unchanged": true,
+    "threshold_frozen_before_test_load": true,
+    "test_row_count_matches_validation_observed": true
+  },
+  "limitations": [
+    "Model scores are sigmoid outputs from a class-weighted BCE loss, not calibrated natural-prevalence probabilities.",
+    "The operating threshold was selected on VALIDATION and applied once to TEST; TEST was not used for tuning.",
+    "VALIDATION was already used during model and seed selection, so the threshold is not fully independent of model selection.",
+    "This is a single held-out evaluation; no confidence intervals or bootstrap uncertainty are reported."
+  ]
+}
