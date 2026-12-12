@@ -1,30 +1,25 @@
-"""Export the frozen MLP-02 artifact to ONNX and validate numerical parity."""
+"""Export the frozen MLP-02 artifact to ONNX and verify ONNX Runtime parity."""
 
 from __future__ import annotations
 
 import hashlib
 import json
-import platform
-import sys
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 import numpy as np
+import onnx
 import onnxruntime as ort
 import torch
 
+from model import MLP02
+
 ROOT = Path(__file__).resolve().parent
-SRC = ROOT / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
-
-from manabi_precip.model import MLP02  # noqa: E402
-
 MODEL_PATH = ROOT / "models/mlp02_final.pt"
-METADATA_PATH = ROOT / "models/mlp02_final_metadata.json"
 ONNX_PATH = ROOT / "models/mlp02_final.onnx"
-ONNX_METADATA_PATH = ROOT / "models/mlp02_onnx_metadata.json"
+SELECTED_CONFIG_PATH = ROOT / "reports/training/selected_mlp_config.json"
+SCALER_PATH = ROOT / "data/metadata/scaler.json"
+VALIDATION_PATH = ROOT / "data/processed/validation/validation.npz"
+
 FEATURE_ORDER = (
     "precip_lag_7d",
     "precip_lag_6d",
@@ -34,11 +29,12 @@ FEATURE_ORDER = (
     "precip_lag_2d",
     "precip_lag_1d",
 )
-OPSET_VERSION = 17
 INPUT_NAME = "features"
 OUTPUT_NAME = "logit"
+OPSET_VERSION = 17
 ATOL = 1e-5
 RTOL = 1e-5
+THRESHOLD = 0.6975905895233154
 
 
 def sha256_file(path: Path) -> str:
@@ -49,33 +45,26 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_model() -> tuple[MLP02, dict[str, Any], str]:
-    metadata = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
-    checks = {
-        "selected config": metadata.get("selected_config_id") == "MLP-02",
-        "feature order": tuple(metadata.get("input", {}).get("feature_order", ())) == FEATURE_ORDER,
-    }
-    failed = [name for name, passed in checks.items() if not passed]
-    if failed:
-        raise ValueError(f"model metadata validation failed: {failed}")
-
-    source_sha256 = sha256_file(MODEL_PATH)
-    expected_sha256 = str(metadata.get("artifact", {}).get("sha256", ""))
-    if expected_sha256 and source_sha256 != expected_sha256:
-        raise ValueError("model artifact SHA-256 does not match model metadata")
+def load_model() -> MLP02:
+    selected_config = json.loads(SELECTED_CONFIG_PATH.read_text(encoding="utf-8"))
+    if selected_config.get("selected_config_id") != "MLP-02":
+        raise ValueError("selected_mlp_config.json does not select MLP-02")
+    if tuple(selected_config["input_contract"]["feature_order"]) != FEATURE_ORDER:
+        raise ValueError("selected config feature order does not match the export contract")
 
     state_dict = torch.load(MODEL_PATH, map_location="cpu", weights_only=True)
     if not isinstance(state_dict, dict):
-        raise ValueError("model artifact must contain a state dictionary")
+        raise ValueError("models/mlp02_final.pt must contain a state_dict")
     model = MLP02()
     model.load_state_dict(state_dict, strict=True)
     model.cpu()
     model.eval()
-    return model, metadata, source_sha256
+    return model
 
 
 def export_model(model: MLP02) -> None:
     dummy = torch.zeros(1, len(FEATURE_ORDER), dtype=torch.float32)
+    ONNX_PATH.parent.mkdir(parents=True, exist_ok=True)
     torch.onnx.export(
         model,
         dummy,
@@ -93,28 +82,36 @@ def export_model(model: MLP02) -> None:
     )
 
 
-def validation_inputs() -> list[np.ndarray]:
+def validation_inputs() -> list[tuple[str, np.ndarray]]:
     rng = np.random.default_rng(42)
-    return [
-        np.zeros((1, len(FEATURE_ORDER)), dtype=np.float32),
-        np.arange(len(FEATURE_ORDER), dtype=np.float32).reshape(1, -1),
-        rng.normal(size=(16, len(FEATURE_ORDER))).astype(np.float32),
+    inputs = [
+        ("zeros", np.zeros((1, len(FEATURE_ORDER)), dtype=np.float32)),
+        ("arange", np.arange(len(FEATURE_ORDER), dtype=np.float32).reshape(1, -1)),
+        ("normal", rng.normal(size=(16, len(FEATURE_ORDER))).astype(np.float32)),
     ]
+    if VALIDATION_PATH.exists():
+        with np.load(VALIDATION_PATH, allow_pickle=False) as archive:
+            inputs.append(("validation_head", archive["X"][:32].astype(np.float32, copy=True)))
+    return inputs
 
 
-def validate_onnx(model: MLP02) -> dict[str, Any]:
+def validate_onnx(model: MLP02) -> tuple[dict, dict, dict]:
     session = ort.InferenceSession(str(ONNX_PATH), providers=["CPUExecutionProvider"])
-    input_name = session.get_inputs()[0].name
-    output_name = session.get_outputs()[0].name
-    max_abs_error = 0.0
-    total_rows = 0
+    input_meta = session.get_inputs()[0]
+    output_meta = session.get_outputs()[0]
+    if input_meta.name != INPUT_NAME or output_meta.name != OUTPUT_NAME:
+        raise ValueError(
+            f"unexpected ONNX names: input={input_meta.name!r}, output={output_meta.name!r}"
+        )
 
-    for features in validation_inputs():
-        total_rows += int(features.shape[0])
+    max_abs_error = 0.0
+    validated_rows = 0
+    sources = []
+    for source, features in validation_inputs():
         with torch.no_grad():
             torch_logits = model(torch.from_numpy(features)).detach().cpu().numpy().reshape(-1)
         onnx_logits = np.asarray(
-            session.run([output_name], {input_name: features})[0],
+            session.run([OUTPUT_NAME], {INPUT_NAME: features})[0],
             dtype=np.float32,
         ).reshape(-1)
         if onnx_logits.shape != torch_logits.shape:
@@ -123,75 +120,62 @@ def validate_onnx(model: MLP02) -> dict[str, Any]:
             )
         np.testing.assert_allclose(onnx_logits, torch_logits, rtol=RTOL, atol=ATOL)
         max_abs_error = max(max_abs_error, float(np.max(np.abs(onnx_logits - torch_logits))))
+        validated_rows += int(features.shape[0])
+        sources.append({"name": source, "rows": int(features.shape[0])})
 
-    return {
+    input_info = {
+        "name": input_meta.name,
+        "dtype": input_meta.type,
+        "shape": [d if isinstance(d, str) else int(d) for d in input_meta.shape],
+    }
+    output_info = {
+        "name": output_meta.name,
+        "dtype": output_meta.type,
+        "shape": [d if isinstance(d, str) else int(d) for d in output_meta.shape],
+    }
+    validation = {
         "max_abs_logit_error": max_abs_error,
         "atol": ATOL,
         "rtol": RTOL,
-        "validated_rows": total_rows,
+        "validated_rows": validated_rows,
+        "sources": sources,
     }
+    return validation, input_info, output_info
 
 
-def build_onnx_metadata(
-    metadata: dict[str, Any],
-    source_sha256: str,
-    validation: dict[str, Any],
-) -> dict[str, Any]:
+def sample_prediction() -> dict:
+    scaler = json.loads(SCALER_PATH.read_text(encoding="utf-8"))
+    raw = np.array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0], dtype=np.float64)
+    scaled = ((np.log1p(raw) - scaler["mean"]) / scaler["std"]).astype(np.float32)
+    session = ort.InferenceSession(str(ONNX_PATH), providers=["CPUExecutionProvider"])
+    logit = float(np.asarray(session.run([OUTPUT_NAME], {INPUT_NAME: scaled.reshape(1, -1)})[0]).reshape(-1)[0])
+    score = float(1.0 / (1.0 + np.exp(-logit)))
     return {
-        "schema_version": "1.0",
-        "created_utc": datetime.now(timezone.utc).isoformat(),
-        "selected_config_id": metadata["selected_config_id"],
-        "feature_order": list(FEATURE_ORDER),
-        "source_model": {
-            "path": "models/mlp02_final.pt",
-            "sha256": source_sha256,
-        },
-        "source_metadata": {
-            "path": "models/mlp02_final_metadata.json",
-            "sha256": sha256_file(METADATA_PATH),
-        },
-        "onnx_model": {
-            "path": "models/mlp02_final.onnx",
-            "sha256": sha256_file(ONNX_PATH),
-            "bytes": ONNX_PATH.stat().st_size,
-            "opset": OPSET_VERSION,
-            "input": {
-                "name": INPUT_NAME,
-                "dtype": "float32",
-                "shape": ["batch", len(FEATURE_ORDER)],
-            },
-            "output": {
-                "name": OUTPUT_NAME,
-                "dtype": "float32",
-                "shape": ["batch"],
-            },
-        },
-        "runtime": {
-            "onnxruntime_version": ort.__version__,
-            "providers": ["CPUExecutionProvider"],
-        },
-        "validation": validation,
-        "software": {
-            "python": platform.python_version(),
-            "torch": torch.__version__,
-            "numpy": np.__version__,
-        },
+        "raw_mm_per_day": raw.tolist(),
+        "scaled_features": np.round(scaled, 6).tolist(),
+        "logit": logit,
+        "model_score": score,
+        "threshold": THRESHOLD,
+        "prediction": "yes" if score >= THRESHOLD else "no",
     }
 
 
 def main() -> int:
-    model, metadata, source_sha256 = load_model()
+    model = load_model()
     export_model(model)
-    validation = validate_onnx(model)
-    onnx_metadata = build_onnx_metadata(metadata, source_sha256, validation)
-    ONNX_METADATA_PATH.write_text(
-        json.dumps(onnx_metadata, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+
+    onnx_model = onnx.load(ONNX_PATH)
+    onnx.checker.check_model(onnx_model)
+
+    validation, input_info, output_info = validate_onnx(model)
+    example = sample_prediction()
     print(f"ONNX model: {ONNX_PATH} ({ONNX_PATH.stat().st_size:,} bytes)")
-    print(f"ONNX SHA-256: {onnx_metadata['onnx_model']['sha256']}")
-    print(f"ONNX metadata: {ONNX_METADATA_PATH}")
-    print(f"Max abs logit error: {validation['max_abs_logit_error']:.3e}")
+    print(f"ONNX SHA-256: {sha256_file(ONNX_PATH)}")
+    print(f"Input: {input_info}")
+    print(f"Output: {output_info}")
+    print(f"Max abs logit error: {validation['max_abs_logit_error']:.3e} "
+          f"over {validation['validated_rows']} rows")
+    print(f"Sample prediction: {json.dumps(example, indent=2)}")
     return 0
 
 

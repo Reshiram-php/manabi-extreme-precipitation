@@ -94,12 +94,27 @@
   "primary_selection_metric": "mean VALIDATION Average Precision across seeds 42, 43, 44",
   "selection_rationale": "The matched-seed experiment compared MLP-02 with X-10 at matched seeds 42/43/44. X-10's mean AP was higher by only 0.000163500328, smaller than the observed seed variability, and the per-seed direction was not consistent; the descriptive rule therefore selected the simpler, smaller and faster MLP-02.",
   "validation_selection_contamination_caveat": "VALIDATION is a single reused set. Initial MLP tuning, the MLP expansion, and the matched-seed comparison all used it, so the score is subject to selection optimism and is not an unbiased final-generalisation estimate.",
-  "model_status": "selected architecture; not yet a serialized final model",
-  "training_pipeline_status": "not implemented",
-  "test_set": "sealed; never accessed",
+  "model_status": "final MLP-02 serialized at models/mlp02_final.pt and served by predict.py",
+  "training_pipeline_status": "implemented in train.py using 100% of TRAIN, seed 44, and 11 fixed epochs",
+  "test_set": "evaluated once by test.py after the operating threshold was frozen",
   "evidence": {
-    "matched_seed_report": "reports/training/mlp02_vs_x10_matched_seeds/mlp02_vs_x10_report.md",
-    "matched_seed_per_seed": "reports/training/mlp02_vs_x10_matched_seeds/mlp02_per_seed_results.csv",
-    "matched_seed_comparison": "reports/training/mlp02_vs_x10_matched_seeds/mlp02_vs_x10_comparison.csv"
+    "notebook": "notebooks/notebook.ipynb (sections 8-12)",
+    "final_artifact": "models/mlp02_final.pt"
+  },
+  "final_training": {
+    "script": "train.py",
+    "artifact": "models/mlp02_final.pt",
+    "seed": 44,
+    "epochs": 11,
+    "batch_size": 4096,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0,
+    "train_rows": 1145786,
+    "positives": 57302,
+    "negatives": 1088484,
+    "pos_weight": 18.995567321777,
+    "uses_validation": false,
+    "early_stopping": false,
+    "note": "Notebook seed_results use the TRAIN-tail early-stopping protocol. The serialized artifact is trained on all TRAIN rows for a fixed 11 epochs."
   }
 }
