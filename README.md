@@ -12,10 +12,6 @@ ONNX graph with ONNX Runtime.
 > **Scope:** This project predicts next-day extreme daily satellite precipitation per grid cell.
 > It is a retrospective statistical model, not an operational warning system.
 
-**Project status:** MLP-02 is trained, exported to ONNX, and evaluated once on TEST. The FastAPI
-service and the local CPU Docker image use ONNX Runtime for inference. Local Kubernetes manifests
-(Deployment, Service, and HPA) and a Kind workflow are provided in `k8s/`.
-
 ## Problem Definition
 
 For a target grid cell, the input is seven consecutive daily precipitation values from days
@@ -334,6 +330,11 @@ Generate load in another terminal and watch the replicas scale:
 uv run python load_test.py
 kubectl get hpa -w
 ```
+
+![Kubernetes deployment](figures/k8s_deployment.png)
+
+*Two running replicas, the active HPA, and successful `/health` and `POST /predict` responses through
+the `port-forward` on `localhost:30080`.*
 
 Remove the resources and cluster:
 
