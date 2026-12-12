@@ -71,6 +71,11 @@ class Prediction(BaseModel):
 app = FastAPI(title="Manabi Extreme Precipitation Inference")
 
 
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "healthy"}
+
+
 @app.post("/predict", response_model=Prediction)
 def predict(observation: Observation) -> Prediction:
     raw = np.array(

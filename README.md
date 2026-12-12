@@ -1,6 +1,6 @@
 # Manabí Extreme Precipitation Prediction
 
-<img src="figures/banner.svg" alt="Manabí Extreme Precipitation Prediction banner" width="100%">
+<img src="figures/banner.jpg" alt="Manabí Extreme Precipitation Prediction banner" width="100%">
 
 ## Overview
 
@@ -13,8 +13,8 @@ ONNX graph with ONNX Runtime.
 > It is a retrospective statistical model, not an operational warning system.
 
 **Project status:** MLP-02 is trained, exported to ONNX, and evaluated once on TEST. The FastAPI
-service and the local CPU Docker image use ONNX Runtime for inference. Cloud/Kubernetes deployment
-is not implemented.
+service and the local CPU Docker image use ONNX Runtime for inference. Local Kubernetes manifests
+(Deployment, Service, and HPA) and a Kind workflow are provided in `k8s/`.
 
 ## Problem Definition
 
@@ -286,11 +286,68 @@ docker stop manabi-api
 docker rm manabi-api
 ```
 
+### Kubernetes (Kind)
+
+The manifests in `k8s/` deploy two replicas behind a `NodePort` Service and scale between 2 and 10
+replicas with a CPU-based Horizontal Pod Autoscaler. The image is loaded into a local Kind cluster,
+so no registry is required.
+
+Prerequisites: Docker Desktop, `kubectl`, and `kind`.
+
+```powershell
+kind create cluster --name manabi
+
+docker build -t manabi-extreme-precipitation-api:1.0.0 .
+kind load docker-image manabi-extreme-precipitation-api:1.0.0 --name manabi
+
+kubectl apply -f k8s/deployment.yaml
+kubectl apply -f k8s/service.yaml
+kubectl get pods
+```
+
+Kind does not expose `NodePort` on the host, so forward it locally:
+
+```powershell
+kubectl port-forward service/manabi-extreme-precipitation-api 30080:8000
+```
+
+Then check the health endpoint and request a prediction:
+
+```powershell
+curl.exe http://localhost:30080/health
+Invoke-RestMethod -Uri http://localhost:30080/predict `
+  -Method Post -ContentType "application/json" -Body $body
+```
+
+Enable autoscaling by installing the metrics server and the HPA:
+
+```powershell
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+kubectl patch -n kube-system deployment metrics-server --type=json --patch-file k8s/metrics-server-kind-patch.json
+kubectl apply -f k8s/hpa.yaml
+kubectl get hpa
+```
+
+Generate load in another terminal and watch the replicas scale:
+
+```powershell
+uv run python load_test.py
+kubectl get hpa -w
+```
+
+Remove the resources and cluster:
+
+```powershell
+kubectl delete -f k8s/deployment.yaml -f k8s/service.yaml -f k8s/hpa.yaml
+kind delete cluster --name manabi
+```
+
 ## API Reference
 
 | Endpoint | Purpose |
 |---|---|
 | `POST /predict` | One observation with seven named features |
+| `GET /health` | Liveness and readiness probe target |
 | `GET /docs` | Interactive OpenAPI documentation |
 | `GET /openapi.json` | OpenAPI schema |
 
@@ -318,7 +375,8 @@ FastAPI, Pydantic, Uvicorn, NumPy, and ONNX Runtime. It copies `predict.py`, the
 and the fitted scaler. PyTorch, training data, notebooks, reports, and test data are excluded from
 the build context.
 
-The container does not define a `/health` endpoint; use `POST /predict` as the smoke test.
+The container defines `GET /health` for Kubernetes liveness and readiness probes and `POST /predict`
+for inference.
 
 ## Repository Structure
 
@@ -336,6 +394,12 @@ manabi-extreme-precipitation/
 ├── export_onnx.py             # ONNX export and parity validation
 ├── predict.py                 # FastAPI service using ONNX Runtime
 ├── test.py                    # One-shot TEST evaluation and optional API call
+├── load_test.py               # Concurrent load test for the HPA
+├── k8s/
+│   ├── deployment.yaml        # Deployment with probes and resource limits
+│   ├── service.yaml           # NodePort Service on port 30080
+│   ├── hpa.yaml               # CPU-based Horizontal Pod Autoscaler
+│   └── metrics-server-kind-patch.json  # Kind TLS patch for metrics-server
 ├── models/
 │   ├── mlp02_final.pt         # Frozen PyTorch state dict
 │   └── mlp02_final.onnx       # Frozen ONNX serving artifact
@@ -397,8 +461,9 @@ informed model and seed selection.
   placement.
 - **Spatial validation is limited.** The current arrays do not carry cell identifiers, so
   spatial-block holdout evaluation is not yet available.
-- **Local serving only.** Cloud/Kubernetes deployment, authentication, rate limiting, TLS,
-  monitoring, and load testing are not implemented.
+- **Local deployment only.** The Kubernetes manifests target a local Kind cluster. Authentication,
+  rate limiting, TLS, monitoring, persistent storage, and cloud load balancing are not implemented.
+  Load testing is limited to the included `load_test.py` HPA demo.
 
 Future work includes external temporal or spatial holdout evaluation, probability-calibration
 study, cost-sensitive threshold analysis, gauge-based validation, and a production deployment

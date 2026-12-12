@@ -26,6 +26,8 @@ figures
 docs
 tests
 deployment
+k8s
+load_test.py
 
 data/processed
 data/raw
